@@ -25,14 +25,15 @@ are supported; AMD GPU metrics are not. Process details may be limited by
 
 If a metric from `nvidia-smi` says `GPU requires reset`, the panel replaces
 that GPU's bars with a white exclamation mark on red. Expand the server
-to see the GPU index, **GPU fault** and the driver's reset warning in a red
-row in place of the readings.
+to see the GPU index and the driver's reset warning in the
+[red **GPU fault** row](screenshots/en/gpu-fault-dark.png).
 Its utilization is excluded from history averages. Other GPUs can
 still be busy, but the server cannot report idle while the warning persists.
 `[N/A]` alone does not trigger this warning. ServerKiln never resets a GPU.
 
 当 `nvidia-smi` 在指标中报告 `GPU requires reset` 时，面板会用红底白色感叹号标出
-对应的 GPU。展开后，红色警示条会显示卡号、“显卡故障”和“驱动要求重置”，
+对应的 GPU。展开后，[红色警示条](screenshots/zh/gpu-fault-light.png)
+会显示卡号、“显卡故障”和“驱动要求重置”，
 暂时隐藏该卡的显存、利用率、温度和功耗。
 历史平均利用率会跳过该卡。
 其他卡仍可显示忙碌，警告解除前整机不会报告空闲。单独的 `[N/A]` 不会触发
