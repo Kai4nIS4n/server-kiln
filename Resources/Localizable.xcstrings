@@ -4689,6 +4689,22 @@
         }
       }
     },
+    "驱动要求重置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Driver requires a reset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "驱动要求重置"
+          }
+        }
+      }
+    },
     "需要验证身份才能使用终端密钥": {
       "localizations": {
         "en": {
