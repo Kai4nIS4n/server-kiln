@@ -308,6 +308,8 @@ public enum SnapshotParser {
         // The driver can report the fault in a metric such as temperature while utilization is [N/A].
         if f.dropFirst(3).contains(where: { $0 == "[GPU requires reset]" || $0 == "GPU requires reset" }) {
             gpu.requiresReset = true
+        } else if num(3) != nil || gpu.temperature != nil {
+            gpu.requiresReset = false
         }
         return gpu
     }

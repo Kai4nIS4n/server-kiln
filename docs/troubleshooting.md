@@ -34,6 +34,18 @@ still be busy, but the server cannot report idle while the warning persists.
 其他卡仍可显示忙碌，警告解除前整机不会报告空闲。单独的 `[N/A]` 不会触发
 此警告。ServerKiln 不会执行重置。
 
+**Settings → Notifications → GPU faults and recovery** is on by default.
+The Mac sends one notification per server for changes in the same poll,
+including faults found on the first poll after launch. A warning repeats only
+after the same GPU reports readable utilization or temperature without a reset
+warning. A missing GPU or failed poll cannot confirm recovery. These alerts
+respect per-server mute and bypass the activity debounce setting.
+
+**设置 → 通知 → GPU 故障与恢复** 默认开启。Mac 会在采到变化时立即提醒，
+同一服务器同轮变化合并为一条。启动后首次采到的故障也会提醒，持续故障不重复。
+同一张卡不再报告需重置且利用率或温度可读时，才会提醒恢复。采集失败或卡暂时
+消失不算恢复。提醒遵循单台服务器的静音设置，不受忙闲防抖次数影响。
+
 ## No notifications or delayed changes
 
 Enable notifications for ServerKiln in macOS System Settings, check Focus mode,

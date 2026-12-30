@@ -10,6 +10,33 @@ public struct ActivityTransition: Equatable, Sendable {
     public var to: ServerActivity
 }
 
+/// Track driver warnings independently of server activity. Missing cards
+/// and unreadable samples cannot confirm recovery.
+public struct GPUResetTracker: Sendable {
+    private var faults: [UUID: Set<String>] = [:]
+
+    public init() {}
+
+    public mutating func observe(_ server: ServerConfig, _ snapshot: ServerSnapshot,
+                                 notify: Bool = true) -> (failed: [Int], recovered: [Int])? {
+        guard snapshot.isGPUServer, snapshot.gpuError == nil else { return nil }
+        var failed: [Int] = [], recovered: [Int] = []
+        for gpu in snapshot.gpus {
+            guard let reset = gpu.requiresReset else { continue }
+            if reset {
+                if faults[server.id, default: []].insert(gpu.uuid).inserted { failed.append(gpu.index) }
+            } else if faults[server.id]?.remove(gpu.uuid) != nil {
+                recovered.append(gpu.index)
+            }
+        }
+        // Keep tracking while muted so old changes are not replayed on unmute.
+        guard notify, !server.muted, !failed.isEmpty || !recovered.isEmpty else { return nil }
+        return (failed.sorted(), recovered.sorted())
+    }
+
+    public mutating func forget(_ id: UUID) { faults[id] = nil }
+}
+
 /// Debounces activity changes: a new state must be observed `requiredStreak`
 /// times in a row before it becomes the confirmed state and a transition is
 /// reported. The very first observation is adopted silently.

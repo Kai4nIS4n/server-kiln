@@ -31,7 +31,7 @@ public struct GPUStat: Codable, Hashable, Identifiable, Sendable {
     public var temperature: Double?
     public var powerDraw: Double?
     public var powerLimit: Double?
-    /// Present when nvidia-smi explicitly reports that this GPU requires a reset.
+    /// True for an explicit reset warning, false for a readable sample, nil if unknown.
     public var requiresReset: Bool?
 
     public var id: Int { index }

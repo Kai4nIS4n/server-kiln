@@ -44,6 +44,7 @@ final class Monitor {
     @ObservationIgnored private var failures: [UUID: Int] = [:]
     static let offlineThreshold = 3
     @ObservationIgnored private var tracker = TransitionTracker()
+    @ObservationIgnored private var gpuResets = GPUResetTracker()
     /// Last successful poll per server (`snapshot.fetchedAt` is kept stable
     /// for unchanged data, so it is not a freshness signal).
     @ObservationIgnored private(set) var lastSuccess: [UUID: Date] = [:]
@@ -93,6 +94,7 @@ final class Monitor {
             states[id] = nil
             lastAttempt[id] = nil
             tracker.forget(id)
+            gpuResets.forget(id)
             recent.forget(id)
             jobs[id] = nil
             trackers[id] = nil
@@ -194,7 +196,7 @@ final class Monitor {
             session.close()
         }
         // The server may have been removed while we were waiting.
-        guard settings.servers.contains(where: { $0.id == server.id }) else {
+        guard let current = settings.servers.first(where: { $0.id == server.id }) else {
             states[server.id] = nil
             sessions.removeValue(forKey: server.id)?.close()
             return
@@ -202,6 +204,9 @@ final class Monitor {
         var state = states[server.id] ?? ServerState()
         switch result {
         case var .success(snap):
+            if current.enabled, current.target == server.target, current.port == server.port {
+                handleGPUResets(for: current, snapshot: snap)
+            }
             Task { await history.record(server: server.id, snapshot: snap) }
             recent.record(server.id, snap)
             recordJobs(server.id, snap)
@@ -389,6 +394,25 @@ final class Monitor {
 
     // MARK: - Notifications
 
+    private func handleGPUResets(for server: ServerConfig, snapshot: ServerSnapshot) {
+        guard !CommandLine.arguments.contains("--snapshot"),
+              let change = gpuResets.observe(server, snapshot, notify: settings.notifyOnGPUReset) else { return }
+        let title = change.failed.isEmpty
+            ? String(appLocalized: "\(server.name) · GPU 已恢复")
+            : String(appLocalized: "\(server.name) · GPU 故障")
+        var lines: [String] = []
+        if !change.failed.isEmpty {
+            let cards = change.failed.map(String.init).joined(separator: ", ")
+            let count = snapshot.gpus.filter { $0.requiresReset == true }.count
+            lines.append(String(appLocalized: "GPU \(cards) 需重置（共 \(count)/\(snapshot.gpus.count) 张异常）"))
+        }
+        if !change.recovered.isEmpty {
+            let cards = change.recovered.map(String.init).joined(separator: ", ")
+            lines.append(String(appLocalized: "GPU \(cards) 已恢复正常"))
+        }
+        Notifier.post(title: title, body: lines.joined(separator: "\n"), id: server.id, showInForeground: true)
+    }
+
     private func handleTransition(for server: ServerConfig) {
         guard let activity = activity(server) else { return }
         tracker.requiredStreak = max(1, settings.debounceCount)
@@ -401,7 +425,8 @@ final class Monitor {
         let event: (ActivityEvent.Kind, String, String, Bool)?
         switch (t.from, t.to) {
         case (.busy, .idle), (.degraded, .idle):
-            event = (.idle, String(appLocalized: "\(server.name) 已空闲"), String(appLocalized: "\(total) 张卡全部可用"), settings.notifyOnIdle)
+            let local = settings.notifyOnIdle && !(t.from == .degraded && settings.notifyOnGPUReset)
+            event = (.idle, String(appLocalized: "\(server.name) 已空闲"), String(appLocalized: "\(total) 张卡全部可用"), local)
         case (.idle, .busy), (.degraded, .busy):
             event = (.busy, String(appLocalized: "\(server.name) 开始训练"), String(appLocalized: "\(busy)/\(total) 张卡正在使用"), settings.notifyOnBusy)
         case (_, .offline):
