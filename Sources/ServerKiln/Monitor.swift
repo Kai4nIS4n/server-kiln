@@ -398,13 +398,13 @@ final class Monitor {
         guard !CommandLine.arguments.contains("--snapshot"),
               let change = gpuResets.observe(server, snapshot, notify: settings.notifyOnGPUReset) else { return }
         let title = change.failed.isEmpty
-            ? String(appLocalized: "\(server.name) · GPU 已恢复")
-            : String(appLocalized: "\(server.name) · GPU 故障")
+            ? String(appLocalized: "\(server.name) · 显卡已恢复")
+            : String(appLocalized: "\(server.name) · 显卡故障")
         var lines: [String] = []
         if !change.failed.isEmpty {
             let cards = change.failed.map(String.init).joined(separator: ", ")
             let count = snapshot.gpus.filter { $0.requiresReset == true }.count
-            lines.append(String(appLocalized: "GPU \(cards) 需重置（共 \(count)/\(snapshot.gpus.count) 张异常）"))
+            lines.append(String(appLocalized: "驱动报告 GPU \(cards) 需要重置（共 \(count)/\(snapshot.gpus.count) 张异常）"))
         }
         if !change.recovered.isEmpty {
             let cards = change.recovered.map(String.init).joined(separator: ", ")

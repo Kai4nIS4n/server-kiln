@@ -263,7 +263,7 @@ public struct GPUMiniBars: View {
                         .frame(width: width, height: 3)
                     }
                     .help(gpu.requiresReset == true
-                          ? String(appLocalized: "GPU \(gpu.index) · 需重置")
+                          ? String(appLocalized: "GPU \(gpu.index) · 显卡故障（驱动报告需要重置）")
                           : String(appLocalized: "GPU \(gpu.index) · 利用率 \(Int(gpu.utilization))% · 显存 \(Format.mib(gpu.memoryUsedMiB))/\(Format.mib(gpu.memoryTotalMiB))"))
                 }
             }
@@ -568,9 +568,10 @@ public struct GPURow: View {
                 )
                 Group {
                     if gpu.requiresReset == true {
-                        Label("需重置", systemImage: "exclamationmark.triangle.fill")
+                        Label("显卡故障", systemImage: "exclamationmark.triangle.fill")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.red)
+                            .help(String(appLocalized: "GPU \(gpu.index) · 显卡故障（驱动报告需要重置）"))
                     } else {
                         ValueBar(
                             fraction: gpu.utilization / 100,
