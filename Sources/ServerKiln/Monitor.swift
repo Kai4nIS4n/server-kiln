@@ -314,8 +314,7 @@ final class Monitor {
         guard let state = states[server.id] else { return nil }
         if state.error != nil { return .offline }
         guard let snap = state.snapshot else { return nil }
-        if !snap.isGPUServer { return .cpuOnly }
-        return settings.busyPolicy.busyCount(snap) > 0 ? .busy : .idle
+        return settings.busyPolicy.activity(snap)
     }
 
     func connection(_ server: ServerConfig) -> ConnectionStatus {
@@ -340,7 +339,7 @@ final class Monitor {
         func rank(_ a: ServerActivity?) -> Int {
             switch a {
             case .busy: return 0
-            case .idle: return 1
+            case .idle, .degraded: return 1
             case .cpuOnly: return 2
             case .none: return 3
             case .offline: return 4
@@ -373,7 +372,7 @@ final class Monitor {
             switch activity(server) {
             case .offline: s.offline += 1
             case .cpuOnly: s.cpuOnly += 1
-            case .busy, .idle:
+            case .busy, .idle, .degraded:
                 guard let snap = states[server.id]?.snapshot else { continue }
                 s.gpuServers += 1
                 s.totalGPUs += snap.gpus.count
@@ -401,9 +400,9 @@ final class Monitor {
         // The phone gets every kind and filters with its own switches.
         let event: (ActivityEvent.Kind, String, String, Bool)?
         switch (t.from, t.to) {
-        case (.busy, .idle):
+        case (.busy, .idle), (.degraded, .idle):
             event = (.idle, String(appLocalized: "\(server.name) 已空闲"), String(appLocalized: "\(total) 张卡全部可用"), settings.notifyOnIdle)
-        case (.idle, .busy):
+        case (.idle, .busy), (.degraded, .busy):
             event = (.busy, String(appLocalized: "\(server.name) 开始训练"), String(appLocalized: "\(busy)/\(total) 张卡正在使用"), settings.notifyOnBusy)
         case (_, .offline):
             event = (.offline, String(appLocalized: "\(server.name) 离线"), states[server.id]?.error ?? String(appLocalized: "无法连接"), settings.notifyOnOffline)

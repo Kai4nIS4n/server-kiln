@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ServerActivity: String, Codable, Sendable {
-    case busy, idle, cpuOnly, offline
+    case busy, idle, degraded, cpuOnly, offline
 }
 
 public struct ActivityTransition: Equatable, Sendable {

@@ -21,6 +21,19 @@ are supported; AMD GPU metrics are not. Process details may be limited by
 没有 GPU 信息时，先用相同账号运行 `nvidia-smi`。容器或 `/proc` 权限限制可能影响
 任务详情。没有 NVIDIA GPU 的服务器仍可显示 CPU、内存等指标。
 
+## GPU needs reset / GPU 需重置
+
+If a metric from `nvidia-smi` says `GPU requires reset`, the panel marks that
+GPU with a red exclamation mark. Expand the server to see which card needs
+attention. Its utilization is excluded from history averages. Other GPUs can
+still be busy, but the server cannot report idle while the warning persists.
+`[N/A]` alone does not trigger this warning. ServerKiln never resets a GPU.
+
+当 `nvidia-smi` 在指标中报告 `GPU requires reset` 时，面板会用红色感叹号标出
+对应的 GPU，展开后可查看卡号和“需重置”提示。历史平均利用率会跳过该卡。
+其他卡仍可显示忙碌，警告解除前整机不会报告空闲。单独的 `[N/A]` 不会触发
+此警告。ServerKiln 不会执行重置。
+
 ## No notifications or delayed changes
 
 Enable notifications for ServerKiln in macOS System Settings, check Focus mode,

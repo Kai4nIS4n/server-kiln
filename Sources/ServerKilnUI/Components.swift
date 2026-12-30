@@ -242,9 +242,16 @@ public struct GPUMiniBars: View {
                         let util = gpu.utilization / 100
                         ZStack(alignment: .bottom) {
                             RoundedRectangle(cornerRadius: 2).fill(Theme.track)
-                            RoundedRectangle(cornerRadius: 2)
-                                .fill(Theme.heat(util))
-                                .frame(height: util > 0 ? max(2, barHeight * util) : 0)
+                            if gpu.requiresReset == true {
+                                Image(systemName: "exclamationmark")
+                                    .font(.system(size: 11, weight: .heavy))
+                                    .foregroundStyle(.red)
+                                    .frame(height: barHeight)
+                            } else {
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(Theme.heat(util))
+                                    .frame(height: util > 0 ? max(2, barHeight * util) : 0)
+                            }
                         }
                         .frame(width: width, height: barHeight)
                         ZStack(alignment: .leading) {
@@ -255,7 +262,9 @@ public struct GPUMiniBars: View {
                         }
                         .frame(width: width, height: 3)
                     }
-                    .help(String(appLocalized: "GPU \(gpu.index) · 利用率 \(Int(gpu.utilization))% · 显存 \(Format.mib(gpu.memoryUsedMiB))/\(Format.mib(gpu.memoryTotalMiB))"))
+                    .help(gpu.requiresReset == true
+                          ? String(appLocalized: "GPU \(gpu.index) · 需重置")
+                          : String(appLocalized: "GPU \(gpu.index) · 利用率 \(Int(gpu.utilization))% · 显存 \(Format.mib(gpu.memoryUsedMiB))/\(Format.mib(gpu.memoryTotalMiB))"))
                 }
             }
         }
@@ -557,11 +566,19 @@ public struct GPURow: View {
                     color: Theme.heat(gpu.memoryFraction),
                     text: "\(Format.mib(gpu.memoryUsedMiB)) / \(Format.mib(gpu.memoryTotalMiB))"
                 )
-                ValueBar(
-                    fraction: gpu.utilization / 100,
-                    color: Theme.heat(gpu.utilization / 100),
-                    text: "\(Int(gpu.utilization))%"
-                )
+                Group {
+                    if gpu.requiresReset == true {
+                        Label("需重置", systemImage: "exclamationmark.triangle.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.red)
+                    } else {
+                        ValueBar(
+                            fraction: gpu.utilization / 100,
+                            color: Theme.heat(gpu.utilization / 100),
+                            text: "\(Int(gpu.utilization))%"
+                        )
+                    }
+                }
                 .frame(width: 92)
                 VStack(alignment: .trailing, spacing: 0) {
                     if let t = gpu.temperature {

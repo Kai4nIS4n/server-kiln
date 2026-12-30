@@ -198,6 +198,29 @@ final class SnapshotParserTests: XCTestCase {
         XCTAssertNil(na?.powerDraw)
     }
 
+    func testResetRequiredIsNeitherIdleNorBusy() throws {
+        var snap = SnapshotParser.parse("""
+        @@GPU
+        0, GPU-a, NVIDIA A100, [N/A], 1, 81920, [GPU requires reset], [N/A], [N/A]
+        1, GPU-b, NVIDIA A100, 0, 0, 81920, 35, [N/A], [N/A]
+        """)
+        let policy = BusyPolicy()
+        let decoded = try JSONDecoder().decode(ServerSnapshot.self, from: JSONEncoder().encode(snap))
+        XCTAssertEqual(decoded.gpus[0].requiresReset, true)
+        XCTAssertEqual(decoded.gpus[0].memoryTotalMiB, 81920)
+        XCTAssertNil(decoded.gpus[1].requiresReset)
+        XCTAssertNil(decoded.gpuError)
+        XCTAssertEqual(policy.activity(decoded), .degraded)
+        snap.gpus[0].memoryUsedMiB = 4096
+        XCTAssertEqual(policy.busyCount(snap), 0)
+        snap.gpus[1].utilization = 74
+        XCTAssertEqual(policy.busyCount(snap), 1)
+        XCTAssertEqual(policy.activity(snap), .busy)
+        let points = HistoryPoint.points(from: snap, at: Date())
+        XCTAssertEqual(points[0].utilization, 74)
+        XCTAssertNil(points[1].utilization)
+    }
+
     func testContainerFallbackWhenAppsHidden() {
         let out = """
         @@HOST
@@ -285,6 +308,22 @@ final class FormatTests: XCTestCase {
 }
 
 final class HistoryStoreTests: XCTestCase {
+    func testResetDoesNotRecordZeroUtilization() async {
+        let store = HistoryStore(path: ":memory:")
+        let id = UUID()
+        let snap = SnapshotParser.parse("""
+        @@GPU
+        0, GPU-a, NVIDIA A100, [N/A], 1, 81920, [GPU requires reset], [N/A], [N/A]
+        """)
+        await store.record(server: id, snapshot: snap)
+        for perGPU in [false, true] {
+            let points = await store.query(server: id, since: .distantPast, bucket: 60, perGPU: perGPU)
+            XCTAssertEqual(points.count, 1)
+            XCTAssertNil(points.first?.utilization)
+            XCTAssertEqual(points.first?.memoryUsedMiB, 1)
+        }
+    }
+
     func testRecordQueryAndPrune() async {
         let path = NSTemporaryDirectory() + "serverkiln-test-\(UUID().uuidString).sqlite"
         defer { try? FileManager.default.removeItem(atPath: path) }
